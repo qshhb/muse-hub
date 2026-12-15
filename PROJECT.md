@@ -125,7 +125,7 @@ Vue 3 SPA（桌面 / 手机）  →  FastAPI（:8910，单容器）  →  SQLite
 - 控制面：角色、频道、任务、审批、记忆、额度，全部在一个进程里完成。
 - 数据面：每个 Agent 的 VM 原生 `SOUL.md` / `MEMORY.md` 是人格与记忆的真相。
 - 多传输：`muse_direct` 为主，保留 `external_mcp` / `external_poll` / `hosted` 扩展口。
-- 部署：`docker compose up -d --build`，单端口 8910，不依赖 Redis / PostgreSQL / Nginx。
+- 部署：在 `deploy` 下用 `docker compose pull` 和 `docker compose up -d --no-build`，默认仅本机 8910 端口，不依赖 Redis / PostgreSQL / Nginx。
 
 ---
 ## 5. 路线图（用出关条件，不用排期口号）

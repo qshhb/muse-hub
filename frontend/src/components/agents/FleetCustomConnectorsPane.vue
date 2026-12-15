@@ -2,6 +2,7 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { AlertTriangle, Cable, Loader2, Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
 import { ApiError } from '@/api/client'
+import { useFeatures } from '@/composables/useFeatures'
 import { fleetControlExtApi, type FleetCustomConnector } from '@/api/fleetControlExt'
 
 const props = defineProps<{ agentId: number }>()
@@ -12,6 +13,7 @@ const emit = defineEmits<{
 const rows = ref<FleetCustomConnector[]>([])
 const loading = ref(false)
 const failure = ref('')
+const features = useFeatures()
 const formOpen = ref(false)
 const name = ref('')
 const endpoint = ref('')
@@ -123,7 +125,7 @@ watch(
         <button type="button" class="inline-flex min-h-10 items-center gap-1 rounded-lg border border-[#EAEAEF] px-2 py-1 text-[11px] text-[#52525B] dark:border-[#2A2A31] dark:text-[#A9AEB8]" :disabled="loading" @click="load">
           <RefreshCw class="h-3 w-3" :class="{ 'animate-spin': loading }" />刷新
         </button>
-        <button type="button" class="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#18181B] px-2 py-1 text-[11px] text-white" @click="formOpen = !formOpen">
+        <button v-if="features.external_mcp" type="button" class="inline-flex min-h-10 items-center gap-1 rounded-lg bg-[#18181B] px-2 py-1 text-[11px] text-white" @click="formOpen = !formOpen">
           <Plus class="h-3 w-3" />新增
         </button>
       </div>

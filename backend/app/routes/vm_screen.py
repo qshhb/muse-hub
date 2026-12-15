@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import confirm_takeover, require_admin
 from app.services import vm_screen_bridge, vm_screen_service
 
 router = APIRouter(tags=["vm-screen"])
@@ -39,7 +39,7 @@ async def vm_screen_status(agent_id: int, db: Session = Depends(get_db), _admin:
     return {"data": await asyncio.to_thread(vm_screen_service.get_screen_status, db, agent_id)}
 
 
-@router.post("/api/agents/{agent_id}/vm-screen/takeover")
+@router.post("/api/agents/{agent_id}/vm-screen/takeover", dependencies=[Depends(confirm_takeover)])
 async def takeover_vm_screen(agent_id: int, db: Session = Depends(get_db), _admin: User = Depends(require_admin)):
     """Take interactive mouse/keyboard control of the Muse VM browser."""
     return {"data": await asyncio.to_thread(vm_screen_service.takeover_screen, db, agent_id)}

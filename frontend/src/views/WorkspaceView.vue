@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref } from 'vue'
+import { featuresKey } from '@/composables/useFeatures'
 import { useAuthStore } from '@/stores/auth'
 import { useWsStore } from '@/stores/ws'
 import { useWorkspaceStore } from '@/stores/workspace'
@@ -35,6 +36,7 @@ const CreateTaskModal = defineResilientModal(() => import('@/components/tasks/Cr
 const SecretDispatchModal = defineResilientModal(() => import('@/components/channels/SecretDispatchModal.vue'))
 
 const auth = useAuthStore()
+provide(featuresKey, computed(() => auth.user?.features ?? {}))
 const ws = useWsStore()
 const store = useWorkspaceStore()
 const actions = useWorkspaceActions()
@@ -215,7 +217,7 @@ function onLogout() { if (window.confirm('确认退出当前登录？退出后�
     <MobileMoreSheet :open="mobileMoreOpen" :agents="store.agents" @close="mobileMoreOpen = false" @select-nav="selectNav" @open-settings="settingsOpen = true" @logout="onLogoutConfirmed" @toast="store.pushToast($event.text, $event.tone)" />
 
     <AddAgentModal v-if="addAgentMounted" :open="addAgentOpen" :editing-agent="editingAgent" :latest-handshaked-agent-id="store.latestHandshakedAgentId" :active-channel-id="store.activeChannelId" :channels="store.channels" @close="addAgentOpen = false" @saved="store.pushToast($event, 'success'); store.refreshAll()" @open-cloud-login="openCloudBrowser($event, 'login')" />
-    <SecretDispatchModal v-if="secretModalMounted" :open="secretModalOpen" :channel="store.activeChannel" :agents="store.agents" @close="secretModalOpen = false" @sent="actions.onSecretSent" />
+    <SecretDispatchModal v-if="auth.user?.features?.secret_dispatch && secretModalMounted" :open="secretModalOpen" :channel="store.activeChannel" :agents="store.agents" @close="secretModalOpen = false" @sent="actions.onSecretSent" />
     <CloudLoginModal v-if="cloudLoginMounted" :agent="cloudLoginAgent" :mode="cloudLoginMode" @close="cloudLoginAgent = null" @captured="store.pushToast($event, 'success'); store.refreshAll()" />
     <VmScreenModal v-if="vmScreenMounted" :agent="vmScreenAgent" :direct-agents="directAgents" :owner-name="auth.user?.username || 'Owner'" @close="vmScreenAgent = null" @switch-agent="vmScreenAgent = $event" @toast="store.pushToast($event.text, $event.tone)" @relogin="vmScreenAgent && openCloudBrowser(vmScreenAgent, 'login')" />
     <WorkspaceFilesModal v-if="workspaceFilesMounted" :agent="workspaceFilesAgent" @close="workspaceFilesAgent = null" @saved="store.pushToast($event, 'success'); store.refreshAll()" @toast="store.pushToast($event.text, $event.tone)" />

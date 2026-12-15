@@ -2,6 +2,8 @@
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.core.config import settings
+
 
 class LoginRequest(BaseModel):
     username: str = Field(min_length=1, max_length=64)
@@ -14,6 +16,7 @@ class UserOut(BaseModel):
     id: int
     username: str
     role: str
+    features: dict[str, bool] = Field(default_factory=settings.features)
 
 
 class LoginData(BaseModel):

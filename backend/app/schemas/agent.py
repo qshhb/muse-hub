@@ -3,7 +3,9 @@
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_serializer
+
+from app.core.config import settings
 
 Capability = Annotated[str, StringConstraints(min_length=1, max_length=32)]
 AgentStatus = Literal[
@@ -47,6 +49,10 @@ class AgentUpdate(BaseModel):
 
 class AgentOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
+
+    @field_serializer("approval_policy")
+    def effective_policy(self, value: str) -> str:
+        return value if settings.enable_yolo else "manual"
 
     id: int
     handle: str

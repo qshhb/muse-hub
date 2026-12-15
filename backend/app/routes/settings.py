@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings as app_settings
 from app.core.db import get_db
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, ForbiddenError
 from app.routes.deps import require_admin
 from app.schemas.common import Data
 from app.schemas.settings import NotificationSettingsUpdate
@@ -51,6 +51,8 @@ def rotate_api_key(db: Session = Depends(get_db)) -> dict:
 @router.post("/test-webhook", response_model=Data[dict])
 async def test_webhook(db: Session = Depends(get_db)) -> dict:
     """Send a test webhook and report whether delivery succeeded."""
+    if not app_settings.enable_webhook:
+        raise ForbiddenError("服务器已关闭 Webhook 推送")
     config = notification_service.get_settings(db)
     if not config.get("webhook_url"):
         raise AppError("请先配置 Webhook URL")

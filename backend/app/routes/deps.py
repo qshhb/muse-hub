@@ -3,11 +3,13 @@
 import hmac
 
 import jwt
-from fastapi import Depends
+from fastapi import Body, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from pydantic import StrictBool
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.db import get_db
 from app.core.exceptions import ForbiddenError, UnauthorizedError
 from app.core.security import (
@@ -47,6 +49,7 @@ def _agent_from_token(db: Session, token: str) -> Agent:
 
 
 def get_current_user(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> User:
@@ -64,17 +67,28 @@ def get_current_user(
     user = db.get(User, user_id)
     if user is None:
         raise _unauthorized()
+    request.state.audit_actor = f"user:{user.id}"
     return user
 
 
 def get_current_agent(
+    request: Request,
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     db: Session = Depends(get_db),
 ) -> Agent:
     """Resolve a Bearer agent token for external Muse bridge endpoints."""
     if credentials is None:
         raise _unauthorized()
-    return _agent_from_token(db, credentials.credentials)
+    agent = _agent_from_token(db, credentials.credentials)
+    if agent.transport == "external_mcp" and not settings.enable_external_mcp:
+        raise ForbiddenError("服务器已关闭外部 MCP")
+    request.state.audit_actor = f"agent:{agent.id}"
+    return agent
+
+
+def confirm_takeover(confirm: StrictBool = Body(embed=True)) -> None:
+    if not confirm:
+        raise ForbiddenError("请先确认接管远程浏览器")
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:

@@ -4,7 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 from sqlalchemy.orm import Session
 
-from app.core.exceptions import AppError
+from app.core.config import settings
+from app.core.exceptions import AppError, ForbiddenError
 from app.services import workspace_service
 from app.services.agent_snapshot import snapshot_agent
 from app.services.error_text import _friendly_error
@@ -94,6 +95,8 @@ def list_custom_connectors(db: Session, agent_id: int) -> list[dict]:
 
 def register_custom_connector(db: Session, agent_id: int, payload: dict) -> dict:
     """Register one custom connector after SSRF validation."""
+    if not settings.enable_external_mcp:
+        raise ForbiddenError("服务器已关闭自定义 MCP 接入")
     agent = workspace_service.get_direct_agent(db, agent_id)
     return _guard("注册自定义连接器", gateway_ext.register_custom_connector, agent, payload)
 

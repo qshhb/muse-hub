@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { X, Globe, Trash2, Eye, Sparkles, Cpu, ChevronDown } from 'lucide-vue-next'
 import { agentApi } from '@/api/agents'
+import { useFeatures } from '@/composables/useFeatures'
 import { ApiError } from '@/api/client'
 import { ROLE_PRESETS, type RolePreset } from '@/constants/rolePresets'
 import HandshakePromptCard from '@/components/agents/HandshakePromptCard.vue'
@@ -25,6 +26,7 @@ const museSessionId = ref('')
 const sessionMode = ref<'side_chat' | 'main' | 'custom'>('side_chat')
 const proactiveTarget = ref<'dm' | 'general' | 'selected' | 'off'>('dm')
 const proactiveChannelId = ref<number | null>(null)
+const features = useFeatures()
 const approvalPolicy = ref<'manual' | 'yolo'>('manual')
 const showDevModes = ref(false)
 const selectedPresetKey = ref('')
@@ -35,9 +37,7 @@ const { onCookiePaste, proxyError } = useAgentCredentialForm(museCookie, musePro
 const submitting = ref(false)
 const errorMsg = ref('')
 const createdResult = ref<AgentCreated | null>(null)
-
 const HANDLE_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/
-
 function genRandomHandle() {
   handle.value = `muse-${Math.random().toString(36).slice(2, 6)}`
   errorMsg.value = ''
@@ -222,7 +222,7 @@ async function submit() {
           </button>
           <div v-if="showDevModes" class="grid grid-cols-2 gap-2 pt-0.5">
             <button type="button" class="min-h-10 px-2.5 py-1.5 rounded-md border text-[11px] sm:min-h-0" :class="transport === 'external_poll' ? 'border-[#2563EB] bg-[#F4F4F5] text-[#2563EB] font-medium' : 'border-[#EAEAEF] text-[#52525B]'" @click="transport = 'external_poll'">外部交手 (Token/Hook)</button>
-            <button type="button" class="min-h-10 px-2.5 py-1.5 rounded-md border text-[11px] sm:min-h-0" :class="transport === 'external_mcp' ? 'border-[#2563EB] bg-[#F4F4F5] text-[#2563EB] font-medium' : 'border-[#EAEAEF] text-[#52525B]'" @click="transport = 'external_mcp'">外部 MCP 客户端</button>
+            <button v-if="features.external_mcp" type="button" class="min-h-10 px-2.5 py-1.5 rounded-md border text-[11px] sm:min-h-0" :class="transport === 'external_mcp' ? 'border-[#2563EB] bg-[#F4F4F5] text-[#2563EB] font-medium' : 'border-[#EAEAEF] text-[#52525B]'" @click="transport = 'external_mcp'">外部 MCP 客户端</button>
           </div>
         </div>
 
@@ -251,7 +251,7 @@ async function submit() {
               <label class="text-[#52525B] font-medium">原生审批策略</label>
               <select v-model="approvalPolicy" class="min-h-10 w-full px-3 py-2 rounded-md border border-[#EAEAEF] bg-white">
                 <option value="manual">手动审批（弹飞书审批卡）</option>
-                <option value="yolo">YOLO 自动放行</option>
+                <option v-if="features.yolo" value="yolo">YOLO 自动放行</option>
               </select>
             </div>
           </div>

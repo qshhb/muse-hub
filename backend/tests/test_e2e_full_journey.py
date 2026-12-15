@@ -111,7 +111,7 @@ def test_scenario_01_secret_dispatch_burn_after_reading(client, admin_headers, a
 
     def fake_send(_agent, prompt, session_id=None):
         prompts.append(prompt)
-        return {"text": "已收到，安全使用完毕。"}
+        return {"text": sentinel, "choices": [{"label": sentinel}]}
 
     monkeypatch.setattr(muse_direct_client, "send_message_rich", fake_send)
     sentinel = "E2E_Sentinel_Pwd_9988"
@@ -123,8 +123,8 @@ def test_scenario_01_secret_dispatch_burn_after_reading(client, admin_headers, a
     asyncio.run(secret_service._deliver_direct(deliveries[0]))
     assert prompts and "不要复述" in prompts[0]
     timeline = data(client.get(f"/api/channels/{ch['id']}/messages", headers=admin_headers))["items"]
-    assert any(item["content"] == "已收到，安全使用完毕。" for item in timeline)
-    assert all(sentinel not in item["content"] for item in timeline)
+    assert any(item["content"] == "凭证已投递，远端回复不进入群聊。" for item in timeline)
+    assert sentinel not in json.dumps(timeline, ensure_ascii=False)
 
     client.post("/api/agent-bridge/handshake", json={"client_name": "e2e"},
                 headers={"Authorization": f"Bearer {external['agent_token']}"})
@@ -293,7 +293,7 @@ def test_scenario_04_vm_screen_takeover_clipboard_and_release(client, admin_head
     assert started["vnc_url"] and started["current_url"] == "https://example.com"
     methods = [call[0] for call in gateway.calls]
     assert "computer.context" in methods and "browser_task.present" in methods
-    assert data(client.post(f"{base}/takeover", headers=admin_headers))["control_owner"] == "user"
+    assert data(client.post(f"{base}/takeover", json={"confirm": True}, headers=admin_headers))["control_owner"] == "user"
     pasted = data(client.post(f"{base}/clipboard", json={"text": "你好 Muse"}, headers=admin_headers))
     assert pasted["ok"] is True
     released = data(client.post(f"{base}/release", json={"close_browser": False}, headers=admin_headers))

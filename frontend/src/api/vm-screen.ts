@@ -12,7 +12,7 @@ export const vmScreenApi = {
   status: (agentId: number) =>
     apiRequest<VmScreenStatusOut>(`/api/agents/${agentId}/vm-screen/status`),
   takeover: (agentId: number) =>
-    apiRequest<VmScreenStatusOut>(`/api/agents/${agentId}/vm-screen/takeover`, { method: 'POST' }),
+    apiRequest<VmScreenStatusOut>(`/api/agents/${agentId}/vm-screen/takeover`, { method: 'POST', body: JSON.stringify({ confirm: true }) }),
   release: (agentId: number, closeBrowser = false) =>
     apiRequest<VmScreenStatusOut>(`/api/agents/${agentId}/vm-screen/release`, {
       method: 'POST',

@@ -243,6 +243,7 @@ describe('VM 画面会话时序', () => {
   })
 
   it('接管请求乱序返回时旧响应不改新会话状态', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValueOnce(true)
     start.mockResolvedValue(screen())
     const pendingTakeover = deferred<VmScreenStatusOut>()
     takeover.mockReturnValue(pendingTakeover.promise)

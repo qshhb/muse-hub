@@ -64,9 +64,9 @@ async def validation_exception_handler(_request: Request, exc: RequestValidation
 
 
 async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    """Log the stack trace and expose only a correlation id to the client."""
+    """Log a correlation id without recording request parameters or upstream error bodies."""
     error_id = uuid.uuid4().hex
-    logger.exception("unhandled error %s on %s %s: %s", error_id, request.method, request.url.path, exc)
+    logger.error("unhandled error %s on %s: %s", error_id, request.method, type(exc).__name__)
     detail = error_id if settings.environment.lower() == "production" else f"服务器内部错误（error_id: {error_id}）"
     return JSONResponse(status_code=500, content={"detail": detail})
 

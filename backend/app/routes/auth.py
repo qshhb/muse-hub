@@ -10,6 +10,7 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings, strong_password
 from app.core.db import get_db
 from app.core.exceptions import AppError, UnauthorizedError
 from app.core.security import create_access_token, hash_password, verify_password
@@ -91,6 +92,7 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     if user_key:
         _user_failures.pop(user_key, None)
     token = create_access_token(str(user.id), user.role)
+    request.state.audit_actor = f"user:{user.id}"
     data = LoginData(access_token=token, user=UserOut.model_validate(user))
     return {"data": data}
 
@@ -118,6 +120,8 @@ def change_password(payload: ChangePasswordRequest, db: Session = Depends(get_db
     """Change the signed-in user's password after verifying the old one."""
     if not verify_password(payload.old_password, current_user.password_hash):
         raise AppError("旧密码不正确")
+    if settings.environment.lower() == "production" and not strong_password(payload.new_password):
+        raise AppError("新密码至少 12 个字符，不能过于简单或超过 72 字节")
     current_user.password_hash = hash_password(payload.new_password)
     db.commit()
     return {"data": {"changed": True}}

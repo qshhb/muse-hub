@@ -123,6 +123,7 @@ export function useVmScreenSession(options: { agent: () => AgentOut | null; onTo
   async function onTakeover() {
     const agent = options.agent()
     if (!agent || busy.value) return
+    if (!window.confirm(`确认接管 @${agent.handle} 的虚拟机并控制鼠标和键盘？`)) return
     const mySeq = sessionSeq
     busy.value = true
     try {

@@ -18,7 +18,7 @@ const pwdSaveError = ref('')
 const oldPwdError = computed(() => (pwdTouched.value && !oldPwd.value ? '请输入当前密码' : ''))
 const newPwdError = computed(() => {
   if (!newPwd.value) return pwdTouched.value ? '请输入新密码' : ''
-  return newPwd.value.length < 6 ? `新密码至少 6 位（当前 ${newPwd.value.length} 位）` : ''
+  return newPwd.value.trim().length < 12 ? `新密码至少 12 位（当前 ${newPwd.value.trim().length} 位）` : ''
 })
 const confirmPwdError = computed(() => {
   if (!confirmPwd.value) return pwdTouched.value ? '请再次输入新密码' : ''
@@ -79,11 +79,11 @@ onMounted(loadThreshold)
       </div>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div class="space-y-1">
-          <input v-model="newPwd" type="password" required minlength="6" placeholder="新密码（至少 6 位）" aria-label="新密码" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="newPwdError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" @input="pwdTouched = true" />
+          <input v-model="newPwd" type="password" required minlength="12" placeholder="新密码（至少 12 位）" aria-label="新密码" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="newPwdError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" @input="pwdTouched = true" />
           <p v-if="newPwdError" class="text-[11px] text-[#DC2626]">新密码：{{ newPwdError }}</p>
         </div>
         <div class="space-y-1">
-          <input v-model="confirmPwd" type="password" required minlength="6" placeholder="确认新密码" aria-label="确认新密码" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="confirmPwdError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" @input="pwdTouched = true" />
+          <input v-model="confirmPwd" type="password" required minlength="12" placeholder="确认新密码" aria-label="确认新密码" class="w-full px-3 py-2 rounded-xl border bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" :class="confirmPwdError ? 'border-[#DC2626]' : 'border-[#EAEAEF]'" @input="pwdTouched = true" />
           <p v-if="confirmPwdError" class="text-[11px] text-[#DC2626]">确认新密码：{{ confirmPwdError }}</p>
         </div>
       </div>

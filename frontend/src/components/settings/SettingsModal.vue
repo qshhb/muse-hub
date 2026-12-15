@@ -2,6 +2,7 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { Settings, Wifi, Bell, KeyRound, Terminal, Copy, X } from 'lucide-vue-next'
 import { settingsApi } from '@/api/settings'
+import { useFeatures } from '@/composables/useFeatures'
 import { ApiError } from '@/api/client'
 import SettingsWebhookTab from './SettingsWebhookTab.vue'
 import SettingsSecurityTab from './SettingsSecurityTab.vue'
@@ -14,6 +15,7 @@ const emit = defineEmits<{
 
 type TabKey = 'network' | 'notify' | 'openai' | 'security'
 const tab = ref<TabKey>('network')
+const features = useFeatures()
 const tabs: Array<{ key: TabKey; label: string; icon: typeof Wifi }> = [
   { key: 'network', label: '网络与代理', icon: Wifi },
   { key: 'notify', label: '消息推送', icon: Bell },
@@ -97,7 +99,7 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
       <div class="flex-1 min-h-0 flex flex-col md:flex-row">
         <nav class="md:w-[150px] shrink-0 border-b md:border-b-0 md:border-r border-[#EAEAEF] bg-[#FAFAFB] p-2 flex md:flex-col gap-1 overflow-x-auto no-scrollbar">
-          <button v-for="t in tabs" :key="t.key" class="min-h-[40px] px-3 rounded-lg text-left text-xs inline-flex items-center gap-2 whitespace-nowrap pressable" :class="tab === t.key ? 'bg-[#ECECEF] text-[#111113] font-medium' : 'text-[#52525B] hover:bg-[#F4F4F5]'" @click="tab = t.key">
+          <button v-for="t in tabs.filter(item => item.key !== 'notify' || features.webhook)" :key="t.key" class="min-h-[40px] px-3 rounded-lg text-left text-xs inline-flex items-center gap-2 whitespace-nowrap pressable" :class="tab === t.key ? 'bg-[#ECECEF] text-[#111113] font-medium' : 'text-[#52525B] hover:bg-[#F4F4F5]'" @click="tab = t.key">
             <component :is="t.icon" class="w-4 h-4 shrink-0" />{{ t.label }}
           </button>
         </nav>

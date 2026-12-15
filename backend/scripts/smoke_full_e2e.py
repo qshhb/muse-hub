@@ -63,6 +63,7 @@ def _readonly_export(smoke: Smoke) -> str:
 def _local_client(args: argparse.Namespace):
     db_path = os.path.join(tempfile.gettempdir(), f"muse_smoke_{uuid.uuid4().hex}.db")
     os.environ.setdefault("ENVIRONMENT", "smoke")
+    os.environ["ENABLE_SECRET_DISPATCH"] = "true"
     os.environ.setdefault("JWT_SECRET", "smoke-jwt-secret-0123456789abcdef")
     os.environ.setdefault("ADMIN_USERNAME", args.username)
     os.environ.setdefault("ADMIN_PASSWORD", args.password)

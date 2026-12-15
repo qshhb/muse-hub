@@ -52,6 +52,7 @@ async function submit() {
     errorMsg.value = '请填写密码 / 验证码 / Token，凭证不能为空'
     return
   }
+  if (!window.confirm('凭证将发送给远端成员，可能被保留。确认投递？')) return
   submitting.value = true
   try {
     const msg = await channelApi.secretDispatch(props.channel.id, {
@@ -73,13 +74,13 @@ async function submit() {
 
 <template>
   <div v-if="open" class="fixed inset-0 bg-black/45 backdrop-blur-[2px] flex items-center justify-center p-4 z-50 animate-fade">
-    <div role="dialog" aria-modal="true" aria-label="阅后即焚安全凭证投递" class="w-full max-w-md rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-[#EAEAEF] overflow-hidden animate-popover">
+    <div role="dialog" aria-modal="true" aria-label="定向凭证投递" class="w-full max-w-md rounded-2xl bg-white shadow-[0_20px_50px_rgba(0,0,0,0.12)] border border-[#EAEAEF] overflow-hidden animate-popover">
       <div class="px-5 py-3.5 border-b border-[#EAEAEF] flex items-center justify-between">
         <div class="flex items-center gap-2">
           <Lock class="w-4 h-4 text-[#111113]" />
           <div>
-            <h2 class="text-[14px] font-semibold text-[#111113]">阅后即焚 · 定向安全凭证投递</h2>
-            <p class="text-[11px] text-[#8A8A93]">密码与验证码绝不落库、不进群聊明文，仅投给下方指定成员</p>
+            <h2 class="text-[14px] font-semibold text-[#111113]">定向凭证投递</h2>
+            <p class="text-[11px] text-[#8A8A93]">凭证将离开本机，请核对接收成员。</p>
           </div>
         </div>
         <button type="button" title="关闭" aria-label="关闭密文投递弹窗" class="w-10 h-10 rounded-lg pressable text-[#52525B] hover:text-[#111113] hover:bg-[#F4F4F5] flex items-center justify-center" @click="emit('close')"><X class="w-4 h-4" /></button>
@@ -88,7 +89,7 @@ async function submit() {
       <form class="p-5 space-y-3 text-xs" @submit.prevent="submit">
         <div class="flex items-start gap-2 rounded-xl border border-[#EAEAEF] bg-[#FAFAFB] px-3 py-2.5 text-[11px] leading-relaxed text-[#52525B]">
           <ShieldAlert class="w-3.5 h-3.5 text-[#111113] shrink-0 mt-0.5" />
-          <span><b class="text-[#111113]">单次阅后即焚：</b>该凭证仅向所选成员展示一次，不落库、不进入群聊明文，读取后即销毁；投递前请确认目标成员无误。</span>
+          <span><b class="text-[#111113]">远端可能保留内容：</b>直连模式会将凭证写入发给 Muse 的提示词；外部成员可读取原文。请勿发送主账号密码或长期密钥。</span>
         </div>
         <div class="space-y-1">
           <label class="text-[#52525B] font-medium" for="secret-target">仅投递给哪个成员</label>
@@ -114,7 +115,7 @@ async function submit() {
         </div>
 
         <div class="space-y-1">
-          <label class="text-[#52525B] font-medium">密码 / 验证码 / Token（必填，阅后即焚）</label>
+          <label class="text-[#52525B] font-medium">临时凭证（必填）</label>
           <div class="relative">
             <input v-model="secret" :type="showSecret ? 'text' : 'password'" required placeholder="输入密码或 6 位验证码" class="w-full pl-3 pr-10 py-2 rounded-xl border border-[#EAEAEF] bg-white text-[16px] sm:text-[14px] focus:outline-none focus:border-[#18181B]" />
             <button type="button" :aria-label="showSecret ? '隐藏凭证' : '显示凭证'" class="absolute right-1 top-1/2 -translate-y-1/2 w-10 h-10 flex items-center justify-center text-[#8A8A93] hover:text-[#111113]" @click="showSecret = !showSecret">
@@ -135,7 +136,7 @@ async function submit() {
         <div class="flex justify-end gap-2 pt-2">
           <button type="button" class="min-h-10 px-3.5 rounded-xl bg-[#F4F4F5] hover:bg-[#EAEAEF] text-[#111113]" @click="emit('close')">取消</button>
           <button type="submit" :disabled="submitting" class="min-h-10 px-4 rounded-xl bg-[#18181B] hover:bg-[#27272A] disabled:opacity-50 text-white font-medium inline-flex items-center gap-1.5">
-            <Lock class="w-3.5 h-3.5" />{{ submitting ? '加密投递中...' : '立即安全投递' }}
+            <Lock class="w-3.5 h-3.5" />{{ submitting ? '投递中...' : '确认投递' }}
           </button>
         </div>
       </form>

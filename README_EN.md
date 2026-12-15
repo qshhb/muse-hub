@@ -5,8 +5,7 @@
 <p align="center"><b>Self-hosted, multi-agent workspace for a team of AI agents.</b><br/>Group chat · shared task board · live VM takeover · native SOUL files · single container, single port</p>
 
 <p align="center">
-  <a href="https://github.com/Mengv0320/muse-hub/actions/workflows/ci.yml"><img src="https://github.com/Mengv0320/muse-hub/actions/workflows/ci.yml/badge.svg" alt="CI" /></a>
-  <a href="https://github.com/Mengv0320/muse-hub"><img src="https://img.shields.io/github/stars/Mengv0320/muse-hub?style=flat-square" alt="GitHub stars" /></a>
+  <a href="https://github.com/qshhb/muse-hub/actions/workflows/docker-publish.yml"><img src="https://github.com/qshhb/muse-hub/actions/workflows/docker-publish.yml/badge.svg" alt="CI" /></a>
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-2EA121?style=flat-square" alt="MIT License" /></a>
 </p>
 
@@ -18,19 +17,19 @@ Muse Hub is a self-hosted multi-agent workspace with built-in Meta Muse connecti
 
 ## Quick start
 
+Enable Actions only in `qshhb/muse-hub`. CI and Docker independently build `muse-cli` from a [pinned, SHA-256-verified source archive](backend/requirements-muse.txt) of the public fork. No CLI release or PyPI publishing credentials are needed.
+
 ```bash
-git clone https://github.com/Mengv0320/muse-hub.git
+git clone https://github.com/qshhb/muse-hub.git
 cd muse-hub/deploy
-cp .env.example .env          # change JWT_SECRET and ADMIN_PASSWORD first
-docker compose up -d --build  # open http://<server>:8910
+cp -n .env.example .env
 ```
 
-Or pull the prebuilt image from the repo root (no build):
+Set separate random `JWT_SECRET` and `DATA_ENCRYPTION_SECRET` values and a strong `ADMIN_PASSWORD`. After GitHub Actions publishes the image, run from `deploy/`:
 
 ```bash
-docker pull ghcr.io/mengv0320/muse-hub:1.1.17
-docker compose -f deploy/docker-compose.yml pull
-docker compose -f deploy/docker-compose.yml up -d
+docker compose pull
+docker compose up -d --no-build  # http://127.0.0.1:8910
 ```
 
 Sign in, open "Agents → Add Muse", and log in to a Meta account through the built-in isolated cloud browser. No manual cookie extraction is needed.
@@ -44,7 +43,7 @@ Sign in, open "Agents → Add Muse", and log in to a Meta account through the bu
 - Fleet profile: maintain how Muse addresses you (`USER.md`) and shared rules (`AGENTS.md`) in one place, burn them to every VM, with automatic backups first.
 - Three-tier channel memory (pinned rules, structured summary, sliding window) that can be burned into each VM's `MEMORY.md` without touching private notes.
 - Attachments in both directions: images, video, audio, PDF, Office files and archives, with inline players; oversized VM files fall back to a direct download card.
-- Burn-after-reading credential cards: passwords and verification codes are delivered once and never stored in the database, logs or exports.
+- Credential forwarding, YOLO, external MCP and webhook notifications are disabled by default. Remote recipients may retain forwarded credentials.
 - Scheduled jobs, approval cards with optional PIN, an OpenAI-compatible `/v1` gateway, MCP and HTTP bridge access for external bots.
 
 ### Beyond the core: the full feature map
@@ -63,7 +62,7 @@ The repo ships 119 Vue components and 38 backend route modules. Beyond the six a
 
 ## Security notes
 
-Cookies, webhook URLs and API keys are encrypted at rest with a Fernet key derived from `JWT_SECRET`. WebSocket and download links use short-lived single-purpose tickets instead of the admin JWT. See [SECURITY.md](SECURITY.md) for deployment advice.
+Cookies, webhook URLs and API keys are encrypted at rest with a Fernet key derived from `DATA_ENCRYPTION_SECRET`. See [SECURITY.md](SECURITY.md) before migrating existing data.
 
 ## Limits
 

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import BrowserTaskPane from '@/components/vm/BrowserTaskPane.vue'
 import { browserRelease, browserTakeover, fetchBrowserContext } from '@/api/subagentsBrowser'
@@ -43,7 +43,9 @@ async function mountPane(context = makeContext()) {
 }
 
 describe('BrowserTaskPane', () => {
+  afterEach(() => { vi.restoreAllMocks() })
   beforeEach(() => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
     mockContext.mockReset()
     mockTakeover.mockReset()
     mockRelease.mockReset()
@@ -61,6 +63,13 @@ describe('BrowserTaskPane', () => {
   it('准入开启时显示调试已准入', async () => {
     const wrapper = await mountPane(makeContext({ debug_access: { allowed: true } }))
     expect(wrapper.text()).toContain('调试已准入')
+  })
+
+  it('取消确认不会提交接管请求', async () => {
+    vi.mocked(window.confirm).mockReturnValueOnce(false)
+    const wrapper = await mountPane()
+    await wrapper.get('[aria-label="接管远程浏览器任务"]').trigger('click')
+    expect(mockTakeover).not.toHaveBeenCalled()
   })
 
   it('点击接管调用 browserTakeover 并刷新', async () => {

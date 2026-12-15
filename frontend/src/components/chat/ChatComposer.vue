@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFeatures } from '@/composables/useFeatures'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import ComposerToolSheet from '@/components/chat/ComposerToolSheet.vue'
 import ComposerToolbar from './ComposerToolbar.vue'
@@ -24,10 +25,11 @@ const emit = defineEmits<{
   (e: 'toggleMute'): void
   (e: 'toast', payload: { text: string; tone: 'info' | 'success' | 'error' }): void
 }>()
+const features = useFeatures()
 const SLASH_COMMANDS = [
   { cmd: '/discuss', label: '多智能体协作讨论', desc: '让群里多个 Muse 接力讨论方案', action: 'discuss' },
   { cmd: '/task', label: '派发结构化任务', desc: '打开任务卡片并指派负责人', action: 'task' },
-  { cmd: '/secret', label: '阅后即焚密文投递', desc: '定向发邮箱/密码/验证码，不落盘', action: 'secret' },
+  { cmd: '/secret', label: '凭证投递', desc: '向指定远端成员发送凭证', action: 'secret' },
   { cmd: '/clear', label: '清空当前频道记录', desc: '清理测试聊天记录，保留长期规则', action: 'clear' },
   { cmd: '/mute', label: '切换频道静音', desc: '暂停或恢复本群自动发言', action: 'mute' },
 ]
@@ -79,7 +81,8 @@ const slashMatch = computed(() => {
 })
 const slashCandidates = computed(() => {
   const query = slashMatch.value ?? ''
-  return SLASH_COMMANDS.filter((item) => item.cmd.slice(1).startsWith(query) || item.label.includes(query))
+  return SLASH_COMMANDS.filter((item) => (item.action !== 'secret' || features.value.secret_dispatch)
+    && (item.cmd.slice(1).startsWith(query) || item.label.includes(query)))
 })
 watch(draft, (value) => {
   mentionOpen.value = props.channel?.channel_type === 'group' && /(?:^|\s)@([a-zA-Z0-9_-]*)$/.test(value)
@@ -230,6 +233,7 @@ function onDictationState(payload: { state: 'idle' | 'requesting' | 'recording' 
 function cancelDictation() { toolbarRef.value?.cancelDictation(); dictation.value = { state: 'idle', seconds: 0 } }
 function submitMessage() {
   const content = draft.value.trim()
+  if (/^\/secret\b/i.test(content)) return emit('toast', { text: '请勿在群聊中直接输入凭证', tone: 'error' })
   if (!canSend.value) return
   const mode = content.toLowerCase().startsWith('/discuss') ? 'discuss' : 'chat'
   const attachmentIds = pendingAttachments.value.map((a) => a.file_id)

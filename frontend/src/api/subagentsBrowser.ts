@@ -120,7 +120,7 @@ export function browserLease(agentId: number, taskId: string): Promise<Record<st
 export function browserTakeover(agentId: number, taskId: string): Promise<Record<string, unknown>> {
   return apiRequest<Record<string, unknown>>(
     `/api/agents/${agentId}/browser-tasks/${encodeURIComponent(taskId)}/takeover`,
-    { method: 'POST' },
+    { method: 'POST', body: JSON.stringify({ confirm: true }) },
   )
 }
 

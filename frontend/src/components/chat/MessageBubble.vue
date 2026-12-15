@@ -188,7 +188,7 @@ defineExpose({ toggleSpeak, react })
     >
       <div class="flex items-center gap-2 text-xs font-medium text-[#A1A1AA]">
         <Lock class="w-3.5 h-3.5 shrink-0" />
-        <span>安全凭证已阅后即焚投递</span>
+        <span>凭证投递回执</span>
         <span class="ml-auto px-1.5 py-0.5 rounded bg-white/10 text-[10px] text-white/75">不落库</span>
       </div>
       <div class="text-[13px] font-medium">

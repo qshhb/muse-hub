@@ -7,7 +7,9 @@ import time
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.db import SessionLocal
+from app.core.exceptions import ForbiddenError
 from app.models import Agent, Channel, ChannelMember, Message
 from app.schemas.secret import SecretDispatchCreate
 from app.services import muse_direct_client, notification_service
@@ -66,8 +68,8 @@ def take_ephemeral(agent_id: int) -> list[dict]:
 
 def _receipt_message(channel: Channel, agent: Agent, payload: SecretDispatchCreate, masked: str | None) -> Message:
     """Build the masked receipt persisted in the channel timeline."""
-    content = f"🔒 已向 @{agent.handle} 加密投递「{payload.label}」"
-    content += f"（账号：{masked} · 密文阅后即焚）" if masked else "（密文阅后即焚）"
+    content = f"已提交给 @{agent.handle} 的凭证投递请求「{payload.label}」"
+    content += f"（账号：{masked}）" if masked else ""
     meta = {"secret_receipt": {
         "target_agent_id": agent.id, "target_handle": agent.handle,
         "label": payload.label, "masked_account": masked,
@@ -80,6 +82,8 @@ def _receipt_message(channel: Channel, agent: Agent, payload: SecretDispatchCrea
 
 def create_dispatch(db, channel: Channel, payload: SecretDispatchCreate):
     """Persist a masked receipt and prepare one non-persistent delivery."""
+    if not settings.enable_secret_dispatch:
+        raise ForbiddenError("服务器已关闭凭证投递")
     agent = db.get(Agent, payload.target_agent_id)
     if agent is None:
         return None, None
@@ -136,11 +140,10 @@ def _mark_delivery_auth_expired(agent_id: int) -> None:
                 )
 
 
-async def _persist_delivery_reply(delivery: dict, handle: str, reply) -> None:
-    """Persist and broadcast only the assistant reply, never the prompt."""
-    rich = reply if isinstance(reply, dict) else (getattr(reply, "rich", None) or {})
-    text = str(rich.get("text") or reply or "（已完成安全派发）")
-    meta = {"choices": rich.get("choices") or []}
+async def _persist_delivery_reply(delivery: dict, handle: str) -> None:
+    """A model can repeat the secret in text or choices. Store only a local acknowledgement."""
+    text = "凭证已投递，远端回复不进入群聊。"
+    meta = {"choices": []}
     with SessionLocal() as db:
         message = Message(
             channel_id=delivery["channel_id"], sender_type="agent", sender_id=delivery["agent_id"],
@@ -178,12 +181,12 @@ async def _notify_delivery_failure(channel_id: int, handle: str, exc: BaseExcept
 
 
 async def _deliver_direct(delivery: dict) -> None:
-    """Send a secret prompt to Meta in the background, persisting only the reply."""
+    """Discard the remote reply and persist only a local acknowledgement."""
     snapshot, session_id = _delivery_snapshot(delivery["agent_id"], delivery["channel_id"])
     if snapshot is None:
         return
     try:
-        reply = await asyncio.to_thread(
+        await asyncio.to_thread(
             muse_direct_client.send_message_rich, snapshot, delivery["prompt"], session_id=session_id
         )
     except muse_direct_client.MuseAuthError:
@@ -192,7 +195,7 @@ async def _deliver_direct(delivery: dict) -> None:
     except Exception as exc:  # noqa: BLE001 - report class name only, never secret text
         await _notify_delivery_failure(delivery["channel_id"], snapshot.handle, exc)
         return
-    await _persist_delivery_reply(delivery, snapshot.handle, reply)
+    await _persist_delivery_reply(delivery, snapshot.handle)
 
 
 def schedule_delivery(delivery: dict | None) -> None:

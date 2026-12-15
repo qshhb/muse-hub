@@ -11,8 +11,9 @@ from urllib.parse import urlsplit
 import httpx
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.db import SessionLocal
-from app.core.exceptions import AppError
+from app.core.exceptions import AppError, ForbiddenError
 from app.core.security import decrypt_secret, encrypt_secret
 from app.models.settings import AppSetting
 
@@ -108,6 +109,8 @@ def _validate_webhook_url(url: str) -> None:
 
 def _clean_patch(patch: dict) -> dict:
     """Validate and normalize the allowed settings patch keys."""
+    if not settings.enable_webhook and any(key.startswith("webhook_") for key in patch):
+        raise ForbiddenError("服务器已关闭 Webhook 推送")
     unknown = [key for key in patch if key not in DEFAULT_SETTINGS]
     if unknown:
         raise AppError(f"不支持的通知设置：{unknown[0]}")
@@ -211,6 +214,8 @@ def _payload(config: dict, event_type: str, title: str, content: str) -> dict:
 
 async def _post_webhook(config: dict, event_type: str, title: str, content: str) -> bool:
     """Deliver one webhook; failures are logged without URL or payload details."""
+    if not settings.enable_webhook:
+        return False
     url = config.get("webhook_url")
     if not url:
         return False
@@ -254,7 +259,7 @@ def _notify_in_thread(event_type: str, title: str, content: str) -> None:
 
 def notify_webhook(event_type: str, title: str, content: str) -> None:
     """Fire-and-forget a webhook notification without blocking the caller."""
-    if event_type not in EVENT_TYPES:
+    if not settings.enable_webhook or event_type not in EVENT_TYPES:
         return
     threading.Thread(target=_notify_in_thread, args=(event_type, title, content), daemon=True).start()
 

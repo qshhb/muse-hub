@@ -1,18 +1,24 @@
 services:
   muse-hub:
-    image: ghcr.io/mengv0320/muse-hub:${MUSE_HUB_TAG:-1.1.17}
-    build:
-      context: ..
-      dockerfile: deploy/Dockerfile
+    image: ghcr.io/qshhb/muse-hub:${MUSE_HUB_TAG:-latest}
     container_name: muse-hub
     ports:
-      - "8910:8910"
+      - "127.0.0.1:8910:8910"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
     # Linux 宿主机如需复用本机 127.0.0.1 代理，可使用 host.docker.internal（已配置）
     extra_hosts:
       - "host.docker.internal:host-gateway"
     init: true
     shm_size: "1gb"
     restart: unless-stopped
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "5"
     env_file:
       - .env
     environment:

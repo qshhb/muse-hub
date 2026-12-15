@@ -17,6 +17,10 @@ os.environ["ENABLE_HOSTED_RUNNER"] = "false"
 os.environ["ENABLE_MUSE_DIRECT_RUNNER"] = "false"
 os.environ["ENABLE_SCHEDULER"] = "false"
 os.environ["ENABLE_QUOTA_REFRESH"] = "false"
+os.environ["ENABLE_SECRET_DISPATCH"] = "true"
+os.environ["ENABLE_YOLO"] = "true"
+os.environ["ENABLE_EXTERNAL_MCP"] = "true"
+os.environ["ENABLE_WEBHOOK"] = "true"
 
 import pytest
 from fastapi.testclient import TestClient

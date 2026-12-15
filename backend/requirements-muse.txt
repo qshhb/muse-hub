@@ -1,0 +1,1 @@
+muse-cli @ https://github.com/qshhb/muse-cli/archive/33fd185591470969f0d53096c96627846cd5ddc2.tar.gz#sha256=fbeb1e676d3713239437c435b118b863d84ee3a1f0b533c2311f095b27a76064

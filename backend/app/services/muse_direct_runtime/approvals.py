@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import select
 
+from app.core.config import settings
 from app.core.db import SessionLocal
 from app.models import Agent, Channel, InteractionRequest, Message
 from app.models.base import utcnow
@@ -150,7 +151,7 @@ def sync_agent_approvals(db, agent: Agent) -> list[InteractionRequest]:
         )
         if exists is not None:
             continue
-        if agent.approval_policy == "yolo":
+        if settings.enable_yolo and agent.approval_policy == "yolo":
             choice = _yolo_choice(row)
             scope = _yolo_scope(row, choice)
             kwargs = {"always_scope": scope} if scope else {}

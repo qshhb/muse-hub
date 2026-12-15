@@ -61,8 +61,8 @@ Muse Hub 围绕以上问题做了完整的工程化封装，将多号运维、�
 - **主人档案全军团同步**：编辑 `USER.md` 后可一键并发写入所有已登录的直连 Muse 虚拟机，统一同步个人偏好、环境说明与协作约定。
 - **VM 文件浏览器**：支持浏览虚拟机 `your_files`、根目录、`workspace` 等白名单目录（自动过滤 `.ssh` 等隐藏系统目录并严格拦截路径穿越），一键下载生成的图表、代码或导出产物。
 
-### 5. 阅后即焚安全凭证、双向媒体与原生审批
-- **阅后即焚密文投递**：在输入框点击「密文」可定向向单个成员投递账号、密码、验证码或 Token。频道内仅持久化脱敏回执卡片（账号自动打码），密码与验证码仅在内存中直接投递给目标成员，绝不写入数据库或容器日志。
+### 5. 定向凭证、双向媒体与原生审批
+- **凭证投递**：默认关闭。开启后接收方可以获得原文，直连模式会将原文作为提示词发送到远端。群聊使用本地固定回执，不能保证远端删除。
 - **双向图片与文件收发**：支持剪贴板 `Ctrl+V` 粘图上传直传至目标 VM 沙箱（`fs.write` `data_base64`），同时自动抓取 Muse 生成的 PNG 图表与截图事件回传至群聊，并在右侧抽屉提供「文件」画廊与全屏灯箱预览。
 - **原生审批与互动选择卡**：完整接入 Meta Sentinel 原生审批协议，支持按成员切换「手动审批（渲染交互式批准/驳回卡片）」或「YOLO 自动放行（折叠为简洁胶囊提示，点击可展开明细）」；完整渲染 Meta 原生选项组件，点击后自动锁定选项并回传指令。
 
@@ -123,24 +123,25 @@ Muse Hub 围绕以上问题做了完整的工程化封装，将多号运维、�
 
 ## 快速部署（Docker Compose）
 
-仓库内置两阶段 `Dockerfile`（Stage 1 自动使用 `node:20-slim` 编译前端，Stage 2 基于 `debian:12-slim` 构建运行时），无需在宿主机预装 Node.js 或 Python，兼容 Linux VPS、NAS、macOS 与 Windows Docker Desktop。
+此分支默认由 GitHub Actions 构建 Linux AMD64 镜像，部署机只需 Docker Compose。先按 [README](../../README.md) 发布自己的镜像，私有包需先登录 GHCR。凭证投递、YOLO、外部 MCP 与 Webhook 通知默认关闭，升级前查看[安全策略](../../SECURITY.md)。
 
 ```bash
 # 1. 克隆仓库
-git clone https://github.com/Mengv0320/muse-hub.git
+git clone https://github.com/qshhb/muse-hub.git
 cd muse-hub/deploy
 
-# 2. 生成环境变量文件，并务必修改 JWT_SECRET 与 ADMIN_PASSWORD
-cp .env.example .env
+# 2. 分别设置 JWT_SECRET、DATA_ENCRYPTION_SECRET 和 ADMIN_PASSWORD
+cp -n .env.example .env
 nano .env
 
-# 3. 构建并后台启动
-docker compose up -d --build
+# 3. 拉取自己的镜像并后台启动
+docker compose pull
+docker compose up -d --no-build
 ```
 
-启动完成后访问 `http://<服务器IP>:8910`，使用 `.env` 中设置的管理员账号密码登录。首次进入空工作台时，聊天区会自动展示 3 步新手引导卡片。
+启动完成后在部署机访问 `http://127.0.0.1:8910`，使用 `.env` 中设置的管理员账号密码登录。首次进入空工作台时，聊天区会自动展示 3 步新手引导卡片。
 
-> **数据持久化与备份**：全部数据库文件（`muse.db`）、上传附件（`uploads/`）与云端浏览器隔离目录（`profiles/`）均挂载在 `./deploy/data/` 目录，升级或迁移服务器时直接备份该目录即可完整保留数据与登录态。
+> **数据持久化与备份**：数据库、附件与浏览器配置挂载在 `./deploy/data/`。备份时妥善保护该目录，另行保管 `DATA_ENCRYPTION_SECRET`，仅恢复数据库不能解密已有凭证。
 
 ---
 
@@ -150,12 +151,13 @@ docker compose up -d --build
 
 | 变量名 | 是否必填 | 说明 |
 | --- | --- | --- |
-| `JWT_SECRET` | 必填 | JWT 签名及本地 Fernet 加密根密钥，建议使用 32 位以上随机字符串 |
+| `JWT_SECRET` | 必填 | JWT 签名密钥，至少 32 个字符 |
+| `DATA_ENCRYPTION_SECRET` | 必填 | 数据加密根密钥，独立于 JWT 签名密钥，至少 32 个字符 |
 | `ADMIN_USERNAME` | 必填 | 面板初始管理员用户名，默认 `admin` |
 | `ADMIN_PASSWORD` | 必填 | 面板初始管理员密码（登录后可在「系统设置」中随时在线修改） |
 | `MUSE_DEFAULT_PROXY` | 可选 | 全局默认代理地址；海外服务器留空直连即可 |
 | `PUBLIC_BASE_URL` | 可选 | 面板访问地址，用于生成外部 Agent 接入提示词 |
-| `CORS_ORIGINS` | 可选 | 允许跨域来源，默认 `*`，绑定域名后建议收紧为实际域名 |
+| `CORS_ORIGINS` | 可选 | 允许跨域来源，默认仅允许本机，生产禁止 `*` |
 
 ### 境内机器代理配置建议
 - **海外 VPS（如香港、新加坡、日本、美国等）**：`MUSE_DEFAULT_PROXY` 留空即可直连 `muse.ai` 与 `auth.meta.com`。
@@ -175,7 +177,7 @@ docker compose up -d --build
 cd backend
 python -m venv .venv
 source .venv/bin/activate      # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 pytest -q                      # 运行全量单元测试
 
 # 启动本地后端（需配置 backend/.env）
@@ -194,7 +196,7 @@ npm run build
 ## 安全与隐私设计
 
 - **纯本地自托管**：无任何第三方中转服务或遥测上报，所有会话记录、凭据与配置均仅存于用户本地卷。
-- **静态加密与脱敏**：Muse Cookie、Webhook URL 均使用基于 `JWT_SECRET` 派生的 Fernet 密钥加密存储；对外接口仅返回脱敏摘要；阅后即焚密文在内存中一次性消费，不落库、不入日志。
+- **静态加密与脱敏**：生产环境使用 `DATA_ENCRYPTION_SECRET` 派生的 Fernet 密钥加密保存 Muse Cookie、Webhook URL 等敏感值。
 - **接口与登录保护**：管理员路由统一校验 JWT 与 `admin` 角色；`/api/auth/login` 内置按 IP 失败次数限流（60 秒最多 10 次失败）；VM 文件读写接口实施白名单与路径穿越拦截，屏蔽隐藏系统文件。
 - **免责声明**：本项目基于开源 `muse-cli` 通信协议封装，仅供个人学习与自托管效率工具使用，请遵守 Meta Muse 相关服务条款。
 

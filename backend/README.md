@@ -7,9 +7,9 @@ FastAPI + SQLAlchemy 2 + SQLite(WAL) backend for Muse Hub.
 ```bash
 cd backend
 python -m venv .venv
-.venv/Scripts/python -m pip install -r requirements.txt   # Windows
+.venv/Scripts/python -m pip install -r requirements-dev.txt   # Windows
 cp .env.example .env                                      # then edit secrets
-.venv/Scripts/python -m uvicorn app.main:app --host 0.0.0.0 --port 8910
+.venv/Scripts/python -m uvicorn app.main:app --host 127.0.0.1 --port 8910
 ```
 
 On Linux/macOS use `source .venv/bin/activate` and `cp .env.example .env`.
@@ -20,7 +20,7 @@ On Linux/macOS use `source .venv/bin/activate` and `cp .env.example .env`.
 - External agent bridge: handshake, heartbeat, inbox, long poll, agent WebSocket.
 - Task lease claim/progress/complete endpoints under `/api/agent-bridge/tasks`.
 - Approval / external-action cards: `/api/interactions` and `/api/agent-bridge/interactions`.
-- MCP JSON-RPC endpoint: `POST /mcp` with 10 tools.
+- MCP JSON-RPC endpoint: `POST /mcp` (disabled unless `ENABLE_EXTERNAL_MCP=true`).
 - Hosted runner: when `ENABLE_HOSTED_RUNNER=true`, consumes hosted queued runs (tasks and
   plain chat mentions) and calls `WB2API_BASE_URL/chat/completions`.
 
@@ -40,7 +40,8 @@ On Linux/macOS use `source .venv/bin/activate` and `cp .env.example .env`.
 
 | Variable | Purpose |
 | --- | --- |
-| `JWT_SECRET` | JWT signing key (required, min 16 chars) |
+| `JWT_SECRET` | JWT signing key (required, min 32 chars in production) |
+| `DATA_ENCRYPTION_SECRET` | Separate data key, required in production. See [migration notes](../SECURITY.md). |
 | `ADMIN_PASSWORD` | Initial admin password (required, min 8 chars) |
 | `DB_PATH` | SQLite file path (default `./data/muse.db`) |
 | `WB2API_BASE_URL` / `WB2API_API_KEY` | Hosted runner chat endpoint |

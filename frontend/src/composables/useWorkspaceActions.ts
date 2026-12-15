@@ -96,7 +96,7 @@ export function useWorkspaceActions() {
 
   function onSecretSent(msg: MessageOut) {
     if (!store.messages.some((m) => m.id === msg.id)) store.messages.push(msg)
-    store.pushToast('安全凭证已阅后即焚定向投递', 'success')
+    store.pushToast('已提交凭证投递请求', 'success')
   }
 
   async function onRespondInteraction(payload: { id: number; action: 'approve' | 'reject' | 'continue' | 'decide'; choice_id?: string; note?: string; pin?: string }) {

@@ -66,8 +66,9 @@ def verify_agent_token(token: str, token_hash: str) -> bool:
 
 
 def _secret_cipher() -> Fernet:
-    """Derive a stable Fernet key from JWT_SECRET without storing a second key."""
-    digest = hashlib.sha256(f"muse-secret:{settings.jwt_secret}".encode("utf-8")).digest()
+    """Keep the existing derivation so legacy data can be migrated without rewriting it."""
+    root = settings.data_encryption_secret or settings.jwt_secret
+    digest = hashlib.sha256(f"muse-secret:{root}".encode("utf-8")).digest()
     return Fernet(base64.urlsafe_b64encode(digest))
 
 

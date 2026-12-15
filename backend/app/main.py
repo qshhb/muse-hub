@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.core.audit import AuditMiddleware, configure_production_logs
 from app.core.config import BACKEND_DIR, settings
 from app.core.db import SessionLocal, init_db
 from app.core.exceptions import register_exception_handlers
@@ -65,7 +66,7 @@ async def lifespan(_app: FastAPI):
 
 def _cors_origins() -> list[str]:
     raw = settings.cors_origins.strip()
-    if raw == "*" or not raw:
+    if raw == "*":
         return ["*"]
     return [origin.strip() for origin in raw.split(",") if origin.strip()]
 
@@ -129,7 +130,8 @@ def _register_routers(application: FastAPI) -> None:
     application.include_router(interactions.router)
     application.include_router(agent_bridge.router)
     application.include_router(agent_pull.router)
-    application.include_router(mcp.router)
+    if settings.enable_external_mcp:
+        application.include_router(mcp.router)
     application.include_router(ws.router)
     application.include_router(cloud_login.router)
     application.include_router(settings_routes.router)
@@ -146,6 +148,8 @@ def create_app() -> FastAPI:
     """Build the application with middleware, handlers and routers."""
     logging.basicConfig(level=settings.log_level.upper())
     docs_enabled = settings.environment.lower() != "production"
+    if not docs_enabled:
+        configure_production_logs()
     application = FastAPI(
         title=settings.app_name,
         version=settings.app_version,
@@ -163,6 +167,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     application.add_middleware(SecurityHeadersMiddleware)
+    application.add_middleware(AuditMiddleware)
     register_exception_handlers(application)
     _register_routers(application)
     _mount_frontend(application)

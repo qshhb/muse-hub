@@ -10,7 +10,7 @@
 cd backend
 python -m venv .venv
 source .venv/bin/activate        # Windows PowerShell: .\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env             # 修改 JWT_SECRET 与 ADMIN_PASSWORD
 uvicorn app.main:app --reload --port 8910
 ```

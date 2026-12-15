@@ -147,6 +147,7 @@ async function load(): Promise<void> {
 }
 
 async function run(taskId: string, kind: BrowserTaskAction): Promise<void> {
+  if (kind === 'takeover' && !window.confirm('确认接管这个远程浏览器任务？')) return
   if (kind === 'stop' || kind === 'endAndRelease') {
     const prompt = kind === 'stop' ? '确认停止该远程浏览器任务？' : '确认结束并释放该远程浏览器任务？'
     if (!window.confirm(prompt)) return

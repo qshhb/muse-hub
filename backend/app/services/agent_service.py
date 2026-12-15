@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.db import SessionLocal
-from app.core.exceptions import AppError, ConflictError, NotFoundError, UnauthorizedError
+from app.core.exceptions import AppError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError
 from app.core.security import encrypt_secret, generate_agent_token, hash_agent_token
 from app.models import Agent, Channel, ChannelMember
 from app.models.base import utcnow
@@ -53,6 +53,10 @@ def _validate_proactive_channel(db: Session, agent: Agent, target: str | None, c
 
 def create_agent(db: Session, payload: AgentCreate) -> tuple[Agent, str]:
     """Persist a new agent and return the only plaintext token it will ever see."""
+    if payload.transport == "external_mcp" and not settings.enable_external_mcp:
+        raise ForbiddenError("服务器已关闭外部 MCP")
+    if payload.approval_policy == "yolo" and not settings.enable_yolo:
+        raise ForbiddenError("服务器仅允许人工审批")
     if db.scalar(select(Agent.id).where(Agent.handle == payload.handle)) is not None:
         raise ConflictError(f"handle @{payload.handle} 已被占用")
     token = generate_agent_token()
@@ -145,6 +149,8 @@ def update_muse_credentials(
     """Validate and hot-update a direct Muse cookie, proxy or YOLO policy."""
     from app.services import muse_direct_client
 
+    if payload.approval_policy == "yolo" and not settings.enable_yolo:
+        raise ForbiddenError("服务器仅允许人工审批")
     agent = get_agent(db, agent_id)
     if agent.transport != "muse_direct":
         raise ConflictError("只有 muse_direct 智能体支持 Muse 凭据")

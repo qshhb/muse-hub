@@ -243,7 +243,7 @@ def test_v20_browser_task_takeover_and_release_call_gateway(v20_client, v20_agen
     })
     _patch_gateway(monkeypatch, gateway)
     takeover = v20_client.post(
-        f"/api/agents/{v20_agent['id']}/browser-tasks/t-1/takeover", headers=admin_headers
+        f"/api/agents/{v20_agent['id']}/browser-tasks/t-1/takeover", json={"confirm": True}, headers=admin_headers
     )
     release = v20_client.post(
         f"/api/agents/{v20_agent['id']}/browser-tasks/t-1/release", headers=admin_headers

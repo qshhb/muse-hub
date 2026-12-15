@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFeatures } from '@/composables/useFeatures'
 import { ref } from 'vue'
 import { ArrowUp, AtSign, ClipboardList, ImagePlus, Loader2, Lock, MessageCircle, Plus } from 'lucide-vue-next'
 import ComposerSnippetsPopover from './ComposerSnippetsPopover.vue'
@@ -26,8 +27,9 @@ const emit = defineEmits<{
 const voiceRef = ref<InstanceType<typeof VoiceDictationButton> | null>(null)
 defineExpose({ cancelDictation: () => voiceRef.value?.resetSession() })
 
+const features = useFeatures()
 const desktopTools = [
-  { key: 'secret', icon: Lock, label: '密文' },
+  { key: 'secret', icon: Lock, label: '凭证' },
   { key: 'discuss', icon: MessageCircle, label: '讨论' },
   { key: 'task', icon: ClipboardList, label: '派任务' },
 ] as const
@@ -48,7 +50,7 @@ const desktopTools = [
         <AtSign />
       </button>
       <template v-for="tool in desktopTools" :key="tool.key">
-        <button v-if="group || tool.key !== 'discuss'" type="button" class="tool hidden sm:flex" @click="emit('action', tool.key)">
+        <button v-if="(group || tool.key !== 'discuss') && (tool.key !== 'secret' || features.secret_dispatch)" type="button" class="tool hidden sm:flex" @click="emit('action', tool.key)">
           <component :is="tool.icon" />{{ tool.label }}
         </button>
       </template>

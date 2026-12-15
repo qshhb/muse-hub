@@ -71,7 +71,7 @@ def test_vm_screen_lifecycle_and_takeover(client, admin_headers, agent_factory, 
     assert rel.status_code == 200
     assert rel.json()["data"]["control_owner"] == "agent"
 
-    tk = client.post(f"/api/agents/{agent['id']}/vm-screen/takeover", headers=admin_headers)
+    tk = client.post(f"/api/agents/{agent['id']}/vm-screen/takeover", json={"confirm": True}, headers=admin_headers)
     assert tk.status_code == 200
     assert tk.json()["data"]["control_owner"] == "user"
 

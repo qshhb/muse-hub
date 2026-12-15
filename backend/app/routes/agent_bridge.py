@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.db import SessionLocal, get_db
 from app.core.security import hash_agent_token, verify_agent_token
 from app.models import Agent, ChannelMember
@@ -168,6 +169,8 @@ def _agent_from_token(token: str) -> Agent | None:
         return None
     with SessionLocal() as db:
         agent = db.scalar(select(Agent).where(Agent.token_hash == hash_agent_token(token)))
+        if agent is not None and agent.transport == "external_mcp" and not settings.enable_external_mcp:
+            return None
         return agent if agent is not None and verify_agent_token(token, agent.token_hash) else None
 
 

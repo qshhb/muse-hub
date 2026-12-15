@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useFeatures } from '@/composables/useFeatures'
 import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { AtSign, ClipboardList, Eraser, ImagePlus, Lock, MessageCircle, X } from 'lucide-vue-next'
 
@@ -11,7 +12,7 @@ const emit = defineEmits<{
 const tools = [
   { key: 'mention' as const, label: '@ 提及', icon: AtSign },
   { key: 'upload' as const, label: '传文件/图片', icon: ImagePlus },
-  { key: 'secret' as const, label: '阅后即焚密文', icon: Lock },
+  { key: 'secret' as const, label: '凭证投递', icon: Lock },
   { key: 'discuss' as const, label: '/discuss 讨论', icon: MessageCircle },
   { key: 'task' as const, label: '派任务', icon: ClipboardList },
   { key: 'clear' as const, label: '清空输入', icon: Eraser },
@@ -20,9 +21,11 @@ const tools = [
 const sheetRef = ref<HTMLElement | null>(null)
 let lastFocused: HTMLElement | null = null
 
-const visibleTools = computed(() =>
-  props.isGroup ? tools : tools.filter((tool) => tool.key !== 'mention' && tool.key !== 'discuss'),
-)
+const features = useFeatures()
+const visibleTools = computed(() => tools.filter((tool) => {
+  if (tool.key === 'secret') return features.value.secret_dispatch
+  return props.isGroup || (tool.key !== 'mention' && tool.key !== 'discuss')
+}))
 
 function pick(action: (typeof tools)[number]['key']) {
   emit('action', action)

@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.models import User
-from app.routes.deps import require_admin
+from app.routes.deps import confirm_takeover, require_admin
 from app.services import subagents_browser_service
 
 logger = logging.getLogger(__name__)
@@ -111,7 +111,7 @@ async def agent_browser_task_lease(
     return {"data": data}
 
 
-@router.post("/agents/{agent_id}/browser-tasks/{task_id}/takeover")
+@router.post("/agents/{agent_id}/browser-tasks/{task_id}/takeover", dependencies=[Depends(confirm_takeover)])
 async def agent_browser_task_takeover(
     agent_id: int,
     task_id: str,
